@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>付款確認 - 美食點餐系統</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 25px;
+            padding: 50px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .loading {
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+
+        .success-icon {
+            font-size: 5em;
+            margin-bottom: 20px;
+            animation: scaleIn 0.5s ease;
+        }
+
+        @keyframes scaleIn {
+            from {
+                transform: scale(0);
+            }
+            to {
+                transform: scale(1);
+            }
+        }
+
+        h1 {
+            color: #10b981;
+            margin-bottom: 15px;
+            font-size: 2em;
+        }
+
+        .message {
+            color: #666;
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .order-info {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 25px 0;
+            text-align: left;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: #666;
+            font-weight: 600;
+        }
+
+        .info-value {
+            color: #333;
+            font-weight: 600;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            margin: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .error {
+            color: #ef4444;
+        }
+
+        .error-icon {
+            color: #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="content">
+            <div class="loading">⏳</div>
+            <h1>處理中...</h1>
+            <p class="message">正在確認您的付款，請稍候...</p>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3001/api';
+
+        async function confirmPayment() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const transactionId = urlParams.get('transactionId');
+            const orderId = urlParams.get('orderId');
+
+            if (!transactionId || !orderId) {
+                showError('缺少必要的付款資訊');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/linepay/confirm`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        transactionId,
+                        orderId
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showSuccess(orderId);
+                } else {
+                    showError(result.message || '付款確認失敗');
+                }
+            } catch (error) {
+                console.error('付款確認錯誤:', error);
+                showError('付款確認過程發生錯誤');
+            }
+        }
+
+        function showSuccess(orderId) {
+            document.getElementById('content').innerHTML = `
+                <div class="success-icon">✅</div>
+                <h1>付款成功！</h1>
+                <p class="message">感謝您的訂購，我們已收到您的付款</p>
+                
+                <div class="order-info">
+                    <div class="info-row">
+                        <span class="info-label">訂單編號</span>
+                        <span class="info-value">#${orderId}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">付款狀態</span>
+                        <span class="info-value" style="color: #10b981;">已完成</span>
+                    </div>
+                </div>
+
+                <p class="message" style="font-size: 1em;">您的訂單正在準備中，我們會盡快為您送達！</p>
+                
+                <a href="/" class="btn">返回首頁</a>
+            `;
+        }
+
+        function showError(message) {
+            document.getElementById('content').innerHTML = `
+                <div class="success-icon error-icon">❌</div>
+                <h1 class="error">付款失敗</h1>
+                <p class="message">${message}</p>
+                <p class="message" style="font-size: 0.9em; color: #999;">如有疑問，請聯繫客服</p>
+                <a href="/" class="btn">返回首頁</a>
+            `;
+        }
+
+        // 頁面載入時執行
+        confirmPayment();
+    </script>
+</body>
+</html>
